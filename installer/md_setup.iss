@@ -1,6 +1,6 @@
 ﻿[Setup]
 AppName=MDRenderer
-AppVersion=0.2.1
+AppVersion=3.0
 AppPublisher=MDRenderer
 PrivilegesRequired=lowest
 DefaultDirName={autopf}\MDRenderer

@@ -53,7 +53,7 @@ import (
 
 const (
 	AppName    = "MDRenderer"
-	Version    = "0.2.1"
+	Version    = "3.0"
 	Edition    = "go"
 	MaxLogSize = 10 * 1024 * 1024
 	MaxUndo    = 500

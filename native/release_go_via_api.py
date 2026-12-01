@@ -6,9 +6,9 @@ import urllib.request
 TOKEN = os.environ["GH_TOKEN"]
 OWNER = "hxr431023"
 REPO = "md"
-TAG = "v0.2.1"
+TAG = "v3.0"
 
-BODY = """## MDRenderer v0.2.1 — Go rewrite, single binary + modular DLLs
+BODY = """## MDRenderer v3.0 — Go rewrite, single binary + modular DLLs
 
 This release replaces the GraalVM Java kernel with a pure Go implementation, keeping the existing C ABI so current frontends and math-library integrations keep working.
 
@@ -43,7 +43,7 @@ HDLL/
 
 ---
 
-## MDRenderer v0.2.1 — Go 重写，单文件 + 模块化 DLL
+## MDRenderer v3.0 — Go 重写，单文件 + 模块化 DLL
 
 本版把 GraalVM Java 内核整体换成纯 Go 实现，C ABI 保持不变，现有前端和数学库对接无需改动。
 
@@ -106,7 +106,7 @@ print("tag=" + (tagref["ref"] if tagref else "already exists"))
 rel = api("POST", f"/repos/{OWNER}/{REPO}/releases", {
     "tag_name": TAG,
     "target_commitish": TARGET,
-    "name": "MDRenderer v0.2.1 (Go)",
+    "name": "MDRenderer v3.0 (Go)",
     "body": BODY,
     "draft": False,
     "prerelease": False,

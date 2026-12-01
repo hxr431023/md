@@ -4,10 +4,12 @@
 用法：set GH_TOKEN=... && python push_head_via_api.py "commit message"
 """
 import base64
+import http.client
 import json
 import os
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -20,7 +22,7 @@ GIT = os.environ.get("GIT_BIN", "git")
 MSG = sys.argv[1] if len(sys.argv) > 1 else "chore: sync"
 
 
-def api(method, path, data=None, allow_empty=False):
+def api(method, path, data=None, allow_empty=False, attempt=1):
     url = "https://api.github.com" + path
     body = json.dumps(data).encode("utf-8") if data is not None else None
     req = urllib.request.Request(url, data=body, method=method, headers={
@@ -36,6 +38,11 @@ def api(method, path, data=None, allow_empty=False):
         if allow_empty and e.code in (404, 409):
             return None
         raise SystemExit(f"HTTP {e.code} {method} {path}: {e.read().decode('utf-8', 'replace')[:400]}")
+    except (urllib.error.URLError, http.client.RemoteDisconnected, TimeoutError, ConnectionError) as e:
+        if attempt >= 3:
+            raise SystemExit(f"NETWORK {method} {path}: {type(e).__name__}: {e}")
+        time.sleep(2 * attempt)
+        return api(method, path, data, allow_empty)
 
 
 ref = api("GET", f"/repos/{OWNER}/{REPO}/git/ref/heads/{BRANCH}", allow_empty=True)

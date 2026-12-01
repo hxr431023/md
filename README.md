@@ -4,7 +4,7 @@
 内核把每个可复用能力拆成独立 DLL，控制层只与 `controller.dll` 打交道；
 渲染与 CMD 走内存 IDP 栈，其余模块直接用 C 函数接口。
 
-当前版本：**v0.2.1**
+当前版本：**v3.0**
 
 > **2026-11 更新：内核已用 Go 重写。**
 > - 单文件版：`go/single/md.go` → `go/build/md.exe`（`md.exe selftest` 59/59）
