@@ -14,7 +14,7 @@ This release replaces the GraalVM Java kernel with a pure Go implementation, kee
 
 ### What changed
 
-- **Single-file edition**: the whole engine now builds as one `md.exe` (`go/single/md.go`), with a built-in `selftest` command (55 checks).
+- **Single-file edition**: the whole engine now builds as one `md.exe` (`go/single/md.go`), with a built-in `selftest` command (59 checks).
 - **23 DLLs / 273 exports**: the same logic is split into `app`, `core`, `doc`, `tools` groups; every folder has one controller, and callers only talk to the controller.
 - **Tag XML conversion**: `convert_tagxml` / `convert_tagxml_to_md` convert Markdown to and from wrapper tags such as `§font@12 text§/font`, with `<document>` blocks and lossless `<span>` round-trips.
 - **`HDLL` environment variable**: DLLs are located through `%HDLL%` (also accepts `HDLL_DIR` / `MD_HDLL`), searching the root plus `app`, `core`, `doc`, `tools` subfolders.
@@ -49,7 +49,7 @@ HDLL/
 
 ### 主要变化
 
-- **单文件版**：整套引擎可编译为一个 `md.exe`（`go/single/md.go`），自带 `selftest`，55 项自检。
+- **单文件版**：整套引擎可编译为一个 `md.exe`（`go/single/md.go`），自带 `selftest`，59 项自检。
 - **23 个 DLL / 273 个导出**：按 `app`、`core`、`doc`、`tools` 四组拆分；每个目录一个主控，调用方只跟主控打交道。
 - **标签 XML 转换**：`convert_tagxml` / `convert_tagxml_to_md` 在 Markdown 与 `§font@12 正文§/font` 这类包含标签之间互转，支持 `<document>` 块结构和 `<span>` 无损往返。
 - **`HDLL` 环境变量**：DLL 统一从 `%HDLL%` 查找（兼容 `HDLL_DIR`、`MD_HDLL`），先查根目录，再查 `app`、`core`、`doc`、`tools` 子目录。
