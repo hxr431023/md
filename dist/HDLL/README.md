@@ -5,7 +5,7 @@
 - 单文件版源码：`go/single/md.go`（约 3300 行，可独立编译成 `md.exe`）
 - 多 DLL 版源码：`go/dll/<模块>/main.go`（由 `go/tools/gen_dlls.py` 生成）
 - 构建脚本：`go/tools/build-dlls.ps1`
-- 全部 DLL 导出符号共 269 个，已逐个 `GetProcAddress` 验证
+- 全部 DLL 导出符号共 273 个，已逐个 `GetProcAddress` 验证
 
 ---
 
@@ -252,16 +252,16 @@ lib.log_shutdown(None)
 
 **注意**：`core.dll` 内部的 IDP 栈仍是独立栈；如果同时加载 `controller.dll`，业务请只走 controller。
 
-### 5.10 doc\docpack.dll（doc 主控，53 个导出）
+### 5.10 doc\docpack.dll（doc 主控，57 个导出）
 
-**依赖**：无（静态合并文档、渲染、Markdown、三种转换、排序）。
+**依赖**：无（静态合并文档、渲染、Markdown、四种转换、排序）。
 **职责**：文档模型 + 渲染 + 转换 + 排序的一站式入口，**另一个 AI 的数学库/文档工具优先接这个**。
 
 包含的导出组：
 
 - `doc_*`（23）：`doc_init`、`doc_new_document`、`doc_open_document`、`doc_save_document`、`doc_save_document_as`、`doc_get_content`、`doc_set_content`、`doc_get_file_path`、`doc_is_dirty`、`doc_set_cursor`、`doc_get_cursor`、`doc_get_cursor_line`、`doc_get_cursor_col`、`doc_insert_text`、`doc_delete_text`、`doc_get_text`、`doc_undo`、`doc_redo`、`doc_can_undo`、`doc_can_redo`、`doc_get_char_count`、`doc_get_word_count`、`doc_get_line_count`
 - `render_*` + Markdown（20）：`render_html`、`classify_line`、`count_inline_styles`、`count_lines`、`count_words`、`count_chars`、`render_ui`、`render_line`、`render_line_count`、`render_get_line`、`render_find`、`render_replace`、`render_insert`、`render_paged`、`render_write_idp`、`render_to_idp`、`render_read_idp`、`markdown_write_idp`、`markdown_to_idp`、`markdown_read_idp`
-- 转换（6）：`convert_html`、`convert_html_file`、`convert_text`、`convert_text_file`、`convert_txt2md`、`convert_txt2md_file`
+- 转换（10）：`convert_html`、`convert_html_file`、`convert_text`、`convert_text_file`、`convert_txt2md`、`convert_txt2md_file`、`convert_tagxml`、`convert_tagxml_file`、`convert_tagxml_to_md`、`convert_tagxml_to_md_file`
 - 排序（4）：`quicksort_ints`、`quicksort_strings`、`quicksort_json_by_field`、`quicksort_info`
 
 **分页输出**：`{"view":"paged","pageWidth":W,"pageHeight":H,"pageCount":N,"pages":[{"page":1,"elements":[...],"footer":{"text":"— 1 —"}}]}`；自动折行，CJK 按 2 列。
@@ -285,13 +285,29 @@ lib.log_shutdown(None)
 
 **注意**：`render_find` 等直接返回内部 JSON（`{"count":N,"positions":[...]}`），不带 `{"result":...}` 外壳；走 controller 的 `idp_push("render_find", ...)` 才带外壳。
 
-### 5.14 doc\convert-html.dll / convert-text.dll / convert-txt2md.dll（各 2 个导出）
+### 5.14 doc\convert-html.dll / convert-text.dll / convert-txt2md.dll（6 / 2 / 2 个导出）
 
 - `convert_html(md, buf, size)` / `convert_html_file(in, out)`
+- `convert_tagxml(md, buf, size)` / `convert_tagxml_file(in, out)`
+- `convert_tagxml_to_md(xmlText, buf, size)` / `convert_tagxml_to_md_file(in, out)`
 - `convert_text(md, buf, size)` / `convert_text_file(in, out)`
 - `convert_txt2md(text, buf, size)` / `convert_txt2md_file(in, out)`
 
 **依赖**：无。
+
+标签 XML 语法（Markdown ↔ XML）：
+
+```text
+§font@12 正文§/font
+§bold@1 粗体§/bold
+§link@https://example.com 名称§/link
+```
+
+- `§` 开头，标签名用英文，`@` 后是参数；
+- 参数后必须有**一个空格**（或 `;`）再写正文；
+- 结束标签 `§/同名`，支持嵌套；`§§` 表示字面量 `§`；
+- 块结构：`<document>`、`<h1>`~`<h3>`、`<p>`、`<ul>/<ol>/<li>`、`<blockquote>`、`<pre>`、`<hr/>`；
+- `font/color/bg` 还原为 `<span style="...">`，可无损往返。
 
 ### 5.15 doc\quicksort.dll（4 个导出）
 
@@ -422,14 +438,16 @@ cd C:\wpjc\md\go
 python tools\gen_dlls.py                       # 由 engine 生成全部适配层
 .\tools\build-dlls.ps1                         # 构建 23 个 DLL 到 build\dll
 python build\dll\test_all.py                   # 33 项功能自检
-python build\dll\check_exports.py              # 269 个导出逐个核对
+python build\dll\check_exports.py              # 273 个导出逐个核对
+python tools\tests\test_tagxml.py              # 标签 XML 6 项
 $env:HDLL='C:\wpjc\md\dist\HDLL'; python build\dll\test_dist.py   # 部署布局 + 环境变量寻址
 ```
 
 已验证结果：
 
 - `test_all.py`：33 通过 / 0 失败（含中文、字节数、缓存命中、压缩往返、日志压缩、TMMF/LERF、CMD 跨 DLL IDP）
-- `check_exports.py`：23 个 DLL、269 个符号全部可解析
+- `check_exports.py`：23 个 DLL、273 个符号全部可解析
+- `test_tagxml.py`：6 通过 / 0 失败（MD↔标签 XML、中文字体往返）
 - `test_dist.py`：在非 HDLL 工作目录下，靠 `%HDLL%` 成功跨目录加载
 
 ---

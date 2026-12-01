@@ -47,9 +47,7 @@ func writeBuf(buf *C.char, size C.int, s string) C.int {
 }
 
 //export config_init
-func config_init(t unsafe.Pointer, baseDir *C.char) C.int {
-	return C.int(engine.ConfigInit(cstr(baseDir)))
-}
+func config_init(t unsafe.Pointer, baseDir *C.char) C.int { return C.int(engine.ConfigInit(cstr(baseDir))) }
 
 //export config_load_settings
 func config_load_settings(t unsafe.Pointer) C.int { return C.int(engine.ConfigLoad()) }

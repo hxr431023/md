@@ -396,6 +396,26 @@ func ConvertTxt2MdFile(in, out string) int {
 	return StringToFile(out, convertTxtToMD(text))
 }
 
+// ConvertTagXML 把 Markdown 转成 §name@参数 包含标签的 XML 文档。
+func ConvertTagXML(md string) string { return mdToTagXML(md) }
+func ConvertTagXMLFile(in, out string) int {
+	md, err := readTextFile(in)
+	if err != nil {
+		return -1
+	}
+	return StringToFile(out, mdToTagXML(md))
+}
+
+// ConvertTagXMLToMD 把标签 XML 还原为 Markdown。
+func ConvertTagXMLToMD(src string) string { return tagXMLToMD(src) }
+func ConvertTagXMLToMDFile(in, out string) int {
+	src, err := readTextFile(in)
+	if err != nil {
+		return -1
+	}
+	return StringToFile(out, tagXMLToMD(src))
+}
+
 // ---------------- 排序 ----------------
 
 func QuickSortInts(nums, asc string) string     { return sortIntsCSV(nums, asc) }

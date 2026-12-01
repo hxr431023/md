@@ -52,7 +52,7 @@ import (
 
 const (
 	AppName    = "MDRenderer"
-	Version    = "1.0.10"
+	Version    = "0.2.1"
 	Edition    = "go"
 	MaxLogSize = 10 * 1024 * 1024
 	MaxUndo    = 500
@@ -2557,7 +2557,7 @@ func cmdHelp() string {
 	return `MDRenderer 命令：
   help                 显示帮助
   version              显示版本
-  convert <in> <out> [html|text|md]   文件转换
+  convert <in> <out> [html|text|md|xml|xml2md]   文件转换
   stats <file>         文档统计
   render <file>        Markdown → HTML
   settings             显示当前设置
@@ -2611,7 +2611,7 @@ func cmdExec(cmd string) string {
 	if strings.HasPrefix(lower, "convert ") {
 		fields := strings.Fields(trimmed)
 		if len(fields) < 3 {
-			return "用法: convert <in> <out> [html|text|md]"
+			return "用法: convert <in> <out> [html|text|md|xml|xml2md]"
 		}
 		in, out := fields[1], fields[2]
 		kind := "html"
@@ -2630,6 +2630,10 @@ func cmdExec(cmd string) string {
 			converted = convertToPlainText(content)
 		case "md":
 			converted = convertTxtToMD(content)
+		case "xml":
+			converted = mdToTagXML(content)
+		case "xml2md":
+			converted = tagXMLToMD(content)
 		default:
 			return "未知格式: " + kind
 		}
@@ -2862,6 +2866,10 @@ func dispatchNoCache(typ, jsonData string) string {
 		return uiInstructions(content)
 	case "app_render_html":
 		return `{"html":` + jq(markdownToHTML(argStr(args, "md"))) + `}`
+	case "app_convert_xml":
+		return `{"xml":` + jq(mdToTagXML(argStr(args, "md"))) + `}`
+	case "app_convert_xml_to_md":
+		return `{"md":` + jq(tagXMLToMD(argStr(args, "xml"))) + `}`
 	case "app_get_status":
 		content, path, dirty, cur := docState.Snapshot()
 		name := "未命名"
@@ -3139,6 +3147,16 @@ func runSelftest() int {
 	c.check("MD→完整 HTML", strings.Contains(ch, "<!DOCTYPE html>") && strings.Contains(ch, "<h1>标题</h1>"), "")
 	c.check("MD→纯文本", strings.Contains(convertToPlainText("# 标题\n- 项"), "标题"), "")
 	c.check("TXT→MD", strings.Contains(convertTxtToMD("第一章 开始"), "# 第一章 开始"), convertTxtToMD("第一章 开始"))
+	tx := mdToTagXML("# 标题\n\n**粗体** 与 [链接](https://example.com)\n\n- 项目")
+	c.check("MD→标签XML", strings.Contains(tx, "<h1>") && strings.Contains(tx, "§bold@1 粗体§/bold") &&
+		strings.Contains(tx, "§link@https://example.com 链接§/link") && strings.Contains(tx, "<li>项目</li>"), tx)
+	tb := tagXMLToMD(tx)
+	c.check("标签XML→MD", strings.Contains(tb, "# 标题") && strings.Contains(tb, "**粗体**") &&
+		strings.Contains(tb, "[链接](https://example.com)") && strings.Contains(tb, "- 项目"), tb)
+	c.check("font 标签解析", strings.Contains(tagXMLToMD(`<document><p>§font@12 字体§/font</p></document>`),
+		`<span style="font-size:12px">字体</span>`), "")
+	c.check("font 往返", strings.Contains(mdToTagXML(`<span style="font-size:12px">字体</span>`),
+		"§font@12 字体§/font"), "")
 
 	// 10. IDP + dispatch + 缓存标记
 	idpClear()

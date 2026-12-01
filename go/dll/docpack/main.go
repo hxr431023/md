@@ -248,6 +248,26 @@ func convert_html_file(t unsafe.Pointer, in, out *C.char) C.int {
 	return C.int(engine.ConvertHTMLFile(cstr(in), cstr(out)))
 }
 
+//export convert_tagxml
+func convert_tagxml(t unsafe.Pointer, md, buf *C.char, size C.int) C.int {
+	return writeBuf(buf, size, engine.ConvertTagXML(cstr(md)))
+}
+
+//export convert_tagxml_file
+func convert_tagxml_file(t unsafe.Pointer, in, out *C.char) C.int {
+	return C.int(engine.ConvertTagXMLFile(cstr(in), cstr(out)))
+}
+
+//export convert_tagxml_to_md
+func convert_tagxml_to_md(t unsafe.Pointer, xmlText, buf *C.char, size C.int) C.int {
+	return writeBuf(buf, size, engine.ConvertTagXMLToMD(cstr(xmlText)))
+}
+
+//export convert_tagxml_to_md_file
+func convert_tagxml_to_md_file(t unsafe.Pointer, in, out *C.char) C.int {
+	return C.int(engine.ConvertTagXMLToMDFile(cstr(in), cstr(out)))
+}
+
 //export convert_text
 func convert_text(t unsafe.Pointer, md, buf *C.char, size C.int) C.int {
 	return writeBuf(buf, size, engine.ConvertText(cstr(md)))

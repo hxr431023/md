@@ -36,7 +36,7 @@ def call(t, payload):
     return json.loads(raw), n
 
 r,n = call("app_version", {})
-check("controller version", r.get("version") == "1.0.10")
+check("controller version", r.get("version") == "0.2.1")
 r,n = call("app_insert_text", {"pos":0, "text":"# 标题\n中文内容测试"})
 r,n = call("app_get_content", {})
 check("controller 中文内容完整", r["content"] == "# 标题\n中文内容测试", r)
@@ -151,7 +151,7 @@ m = load("cmd.dll")
 m.cmd_exec.argtypes=[ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int]; m.cmd_exec.restype=ctypes.c_int
 m.cmd_write_idp.argtypes=[ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p]; m.cmd_write_idp.restype=ctypes.c_int
 n=m.cmd_exec(None, b"version", buf, len(buf))
-check("cmd_exec version", b"1.0.10" in buf.raw[:n], buf.raw[:n])
+check("cmd_exec version", b"0.2.1" in buf.raw[:n], buf.raw[:n])
 check("cmd_write_idp 通过 controller 栈", m.cmd_write_idp(None, b"", b"cmd_result", b'{"ok":1}') == 0)
 check("idpclient 栈可读", c.idp_stack_size(thr) >= 1)
 

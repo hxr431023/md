@@ -31,7 +31,7 @@ go\
 ```powershell
 cd C:\wpjc\md\go
 & C:\wpjc\go\bin\go.exe build -trimpath -ldflags "-s -w" -o build\md.exe .\single\md.go
-.\build\md.exe selftest        # 55 项
+.\build\md.exe selftest        # 59 项
 ```
 
 ## 2. 多 DLL 版
@@ -63,6 +63,7 @@ python tools\gen_dlls.py
 3. 渲染与 CMD 必须走 IDP；其余模块用 C 函数接口。
 4. 缓冲区返回值统一为 UTF-8 **字节数**（修复 Java 版返回字符数导致 Rust 中文截断的问题）。
 5. DLL 通过环境变量 `HDLL`（兼容 `HDLL_DIR` / `MD_HDLL`）定位。
+6. 标签 XML 使用 `§name@参数 正文§/name` 的包含标签；`font/color/bg` 与 `<span style>` 双向映射。
 
 ## 4. 验证
 
@@ -70,7 +71,8 @@ python tools\gen_dlls.py
 
 ```powershell
 python build\dll\test_all.py       # 33 项功能
-python build\dll\check_exports.py  # 23 个 DLL / 269 个导出
+python build\dll\check_exports.py  # 23 个 DLL / 273 个导出
+python tools\tests\test_tagxml.py  # 标签 XML 6 项
 $env:HDLL='C:\wpjc\md\dist\HDLL'
 python build\dll\test_dist.py      # 部署布局 + 环境变量寻址
 ```
