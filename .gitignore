@@ -40,10 +40,10 @@
 /final/
 /runtime-min/
 /jpackage-input/
-temp/
-cache/
-log/
-flf/
+/temp/
+/cache/
+/log/
+/flf/
 agent-trace/
 tpme/
 
@@ -74,3 +74,9 @@ tpme/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Linux 产物
+/dist/linux/md
+/dist/linux/**/*.so
+/dist/*.tar.gz
+/dist/SHA256SUMS-linux.txt

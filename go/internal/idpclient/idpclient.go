@@ -1,21 +1,27 @@
 // Package idpclient 让叶子 DLL 通过 C 函数接口调用控制层 DLL 内的唯一 IDP 内存栈。
-// 约定：全进程只有一个 IDP 栈，位于 controller.dll；叶子 DLL 不再各自持有栈。
+// 约定：全进程只有一个 IDP 栈，位于 controller（Windows: controller.dll，Linux: controller.so）；
+// 叶子 DLL 不再各自持有栈。
+//
+// 本文件只放平台无关逻辑；动态库加载由 idpclient_windows.go / idpclient_unix.go 实现。
 package idpclient
 
 import (
 	"os"
 	"path/filepath"
 	"sync"
-	"syscall"
-	"unsafe"
 )
+
+// api 是控制层导出的四个 C 函数在进程内的绑定。
+type api interface {
+	Push(typ, source, data string) int
+	Process() int
+	PopJSON(buf []byte) int
+	StackSize() int
+}
 
 var (
 	once    sync.Once
-	push    *syscall.LazyProc
-	process *syscall.LazyProc
-	pop     *syscall.LazyProc
-	size    *syscall.LazyProc
+	ctl     api
 	loadErr error
 )
 
@@ -39,35 +45,24 @@ func searchDirs() []string {
 	return dirs
 }
 
-func controllerPath() (string, error) {
+func controllerPath() string {
 	for _, d := range searchDirs() {
-		p := filepath.Join(d, "controller.dll")
-		if _, err := os.Stat(p); err == nil {
-			return p, nil
+		for _, n := range libNames {
+			p := filepath.Join(d, n)
+			if _, err := os.Stat(p); err == nil {
+				return p
+			}
 		}
 	}
-	// 交给 LoadLibrary 按默认搜索路径再试一次
-	return "controller.dll", nil
+	// 交给系统加载器按默认搜索路径再试一次
+	return libNames[0]
 }
 
 func load() {
-	path, err := controllerPath()
-	if err != nil {
-		loadErr = err
-		return
-	}
-	dll := syscall.NewLazyDLL(path)
-	if err := dll.Load(); err != nil {
-		loadErr = err
-		return
-	}
-	push = dll.NewProc("idp_push")
-	process = dll.NewProc("app_idp_process")
-	pop = dll.NewProc("idp_pop_json")
-	size = dll.NewProc("idp_stack_size")
+	ctl, loadErr = openController(controllerPath())
 }
 
-// Available 报告 controller.dll 是否可用。
+// Available 报告控制层动态库是否可用。
 func Available() bool {
 	once.Do(load)
 	return loadErr == nil
@@ -76,35 +71,30 @@ func Available() bool {
 // Push 压入请求包（队尾）。
 func Push(typ, source, data string) int {
 	once.Do(load)
-	if loadErr != nil {
+	if loadErr != nil || ctl == nil {
 		return -1
 	}
-	t, _ := syscall.BytePtrFromString(typ)
-	s, _ := syscall.BytePtrFromString(source)
-	d, _ := syscall.BytePtrFromString(data)
-	r, _, _ := push.Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(s)), uintptr(unsafe.Pointer(d)))
-	return int(r)
+	return ctl.Push(typ, source, data)
 }
 
 // Process 触发控制层处理最新请求。
 func Process() int {
 	once.Do(load)
-	if loadErr != nil {
+	if loadErr != nil || ctl == nil {
 		return -1
 	}
-	r, _, _ := process.Call(0)
-	return int(r)
+	return ctl.Process()
 }
 
 // PopJSON 弹出队首结果 JSON。
 func PopJSON() (string, bool) {
 	once.Do(load)
-	if loadErr != nil {
+	if loadErr != nil || ctl == nil {
 		return "", false
 	}
 	buf := make([]byte, 1<<20)
-	n, _, _ := pop.Call(0, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
-	if n == 0 {
+	n := ctl.PopJSON(buf)
+	if n <= 0 {
 		return "", false
 	}
 	return string(buf[:n]), true
@@ -113,11 +103,10 @@ func PopJSON() (string, bool) {
 // StackSize 当前栈内包数量。
 func StackSize() int {
 	once.Do(load)
-	if loadErr != nil {
+	if loadErr != nil || ctl == nil {
 		return -1
 	}
-	r, _, _ := size.Call(0)
-	return int(r)
+	return ctl.StackSize()
 }
 
 // Call 三段式：push → process → pop。
