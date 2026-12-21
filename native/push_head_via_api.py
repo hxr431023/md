@@ -1,7 +1,8 @@
 """通过 GitHub Git Data API 推送“当前索引树”，用于 github.com:443 被重置的环境。
 - 父提交取远端分支 HEAD；不移动任何 tag。
 - 只读本地 git 索引，不读工作区，保证与本地提交内容一致。
-用法：set GH_TOKEN=... && python push_head_via_api.py "commit message"
+用法（Windows）：set GH_TOKEN=... && python push_head_via_api.py "commit message"
+用法（Linux）：GH_TOKEN=... python3 push_head_via_api.py "commit message"
 """
 import base64
 import http.client
@@ -16,7 +17,7 @@ import urllib.request
 TOKEN = os.environ["GH_TOKEN"]
 OWNER = "hxr431023"
 REPO = "md"
-ROOT = r"C:\wpjc\md"
+ROOT = os.environ.get("MD_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BRANCH = "main"
 GIT = os.environ.get("GIT_BIN", "git")
 MSG = sys.argv[1] if len(sys.argv) > 1 else "chore: sync"

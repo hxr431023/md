@@ -114,6 +114,16 @@ installer\innosetup-nuget\tools\ISCC.exe installer\md_setup.iss
 
 产物：`installer\MDRenderer-Setup.exe`。
 
+### Linux 构建（Go，amd64）
+
+```bash
+cd go
+export GOTOOLCHAIN=go1.27.5     # 或发行版自带 Go ≥ 1.26
+./tools/build-so.sh             # 输出 build/linux/so/*.so 与 build/linux/md
+```
+
+产物布局：`md` 单文件程序 + `HDLL/{app,core,doc,tools}/*.so`，共 23 个共享库、317 个导出；`HDLL` 环境变量指向库根目录。平台无关性由 `internal/idpclient/idpclient_windows.go`（LoadLibrary）与 `idpclient_unix.go`（dlopen/dlsym）按构建标签切换。详见 `dist/linux/README.md`。
+
 ---
 
 ## 验证
@@ -137,6 +147,8 @@ python native\test_log_cache_persist.py lookup
 | `native/DLL/core/IDP-使用说明.md` | 内存双向栈（渲染 / CMD 专用） |
 | `native/DLL/tools/TMMF-使用说明.md` | TMMF 标签文件 |
 | `native/DLL/tools/TOOLSPACK-使用说明.md` | 工具包合体 |
+| `dist/linux/README.md` | Linux（.so）构建、布局、环境变量、验证结果 |
+| `dist/HDLL/tools/LERF-使用说明.md` | LERF 语言文件语法与 `lerf_*` 接口对接 |
 
 每个 DLL 目录下都有同名 `.h`（精确 C 签名）与 `*-使用说明.md`（依赖清单 + 用法）。
 
